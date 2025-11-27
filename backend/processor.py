@@ -19,6 +19,10 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 's
 
 MODEL_PATH = os.path.join("model", "u2net.pth")
 
+# Ensure outputs directory exists (used by several processing functions)
+OUTPUTS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'outputs'))
+os.makedirs(OUTPUTS_DIR, exist_ok=True)
+
 def load_model():
     net = U2NET(3, 1)
     if torch.cuda.is_available():

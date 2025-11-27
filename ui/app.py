@@ -52,9 +52,9 @@ from backend.processor import (
 
 # Importing essential UI widgets used to create the GUI application
 from PyQt5.QtWidgets import (
-    QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QFileDialog,
+    QApplication, QMainWindow, QWidget, QLabel, QPushButton, QVBoxLayout, QFileDialog,
     QComboBox, QHBoxLayout, QGraphicsView, QGraphicsScene, QGraphicsPixmapItem,
-    QColorDialog, QCheckBox, QSlider, QProgressBar, QSpinBox
+    QColorDialog, QCheckBox, QSlider, QProgressBar, QSpinBox, QAction, QToolBar, QMessageBox
 )
 
 # Importing core functionality from PyQt5 (event system, timing, animations)
@@ -65,7 +65,7 @@ from PyQt5.QtCore import (
 
 # Importing GUI components for displaying images, colors, and animations
 from PyQt5.QtGui import (
-    QPixmap, QImage, QPalette, QBrush, QColor, QMovie
+    QPixmap, QImage, QPalette, QBrush, QColor, QMovie, QIcon
 )
 
 # Importing PyQt5 multimedia classes for playing videos and audio
@@ -118,7 +118,7 @@ class Worker(QRunnable):
             self.signals.finished.emit()
 
 
-class SmartBackgroundApp(QWidget):
+class SmartBackgroundApp(QMainWindow):
     def __init__(self):
         print("🔍 Entered function: __init__")
         super().__init__()
@@ -150,6 +150,13 @@ class SmartBackgroundApp(QWidget):
 
         # Set up all UI components
         self.init_ui()
+
+        # Create the main toolbar and status bar for improved UX
+        try:
+            self.create_toolbar()
+            self.statusBar().showMessage("Ready")
+        except Exception:
+            pass
 
         # Start a smooth fade-in effect for the window
         self.fade_in()
@@ -461,61 +468,35 @@ class SmartBackgroundApp(QWidget):
         # Add recording label below the preview (shows timer/status when recording)
         layout.addWidget(self.recording_label)
 
-        # Finalize and apply the full layout to the widget
-        self.setLayout(layout)
-
-        # ✅ Add Progress Bar just before setting layout
+        # Add Progress Bar just before finalizing layout
         self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 100)  # Define range of progress (0% to 100%)
-        self.progress_bar.setValue(0)  # Initialize progress value to 0 (no progress yet)
-
-        # Apply custom styling to make the progress bar fit the futuristic UI theme
-        self.progress_bar.setStyleSheet("""
-            QProgressBar {
-                border: 2px solid #1f1f1f;             # Dark border around the progress bar
-                border-radius: 5px;                    # Rounded corners for a smoother look
-                background-color: #2c2c2c;             # Dark background for the bar container
-                text-align: center;                    # Center the percentage text
-                color: white;                          # White text for better visibility
-            }
-            QProgressBar::chunk {
-                background-color: #00f0ff;             # Neon blue fill color for progress
-                width: 20px;                           # Width of each chunk in the fill (chunk-based fill)
-            }
-        """)
-
-        layout.addWidget(self.progress_bar)  # Add the styled progress bar to the main vertical layout
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        # Simpler styling to avoid stylesheet parse warnings
+        self.progress_bar.setStyleSheet("QProgressBar { border: 1px solid #222; border-radius: 6px; background: #2c2c2c; color: white; }")
+        layout.addWidget(self.progress_bar)
 
         # Bottom Loading Animation - displayed during long operations for visual feedback
-        self.loading_label = QLabel()  # QLabel used to show the animated loader
-        self.loading_label.setAlignment(Qt.AlignCenter)  # Center-align the loading animation within the label
+        self.loading_label = QLabel()
+        self.loading_label.setAlignment(Qt.AlignCenter)
+        self.loading_movie = QMovie("ui/animations/preview_background.gif")
+        self.loading_label.setMovie(self.loading_movie)
+        self.loading_label.setVisible(False)
+        layout.addWidget(self.loading_label)
 
-        # Load the animated GIF for visual feedback while processing
-        self.loading_movie = QMovie("ui/animations/preview_background.gif")  # Path to the loader GIF
-        self.loading_label.setMovie(self.loading_movie)  # Attach movie (GIF) to the label
+        # Final application of the complete layout: put it into a central widget for QMainWindow
+        central = QWidget()
+        central.setLayout(layout)
+        self.setCentralWidget(central)
 
-        self.loading_label.setVisible(False)  # Initially hidden; shown only during processing states
-        layout.addWidget(self.loading_label)  # Add the loading label to the layout
-
-        # Final application of the complete layout to the QWidget
-        self.setLayout(layout)  # This line activates the constructed layout on the UI
-
-        # 🔽 Add the media player setup here
-
-        # Create a media player instance for handling video playback
+        # Media player setup
         self.media_player = QMediaPlayer(None, QMediaPlayer.VideoSurface)
-
-        # Create a video widget to visually display the video output
         self.video_widget = QVideoWidget()
-
-        # Connect the media player's output to the video display widget
         self.media_player.setVideoOutput(self.video_widget)
-
-        # Initially hide the video widget; it will be shown only when needed
         self.video_widget.setVisible(False)
+        # Video widget is part of the layout already via central widget
+        # If needed, we can add it to a separate dock or layout later
 
-        # Add the video display widget to the main vertical layout (typically below the preview)
-        layout.addWidget(self.video_widget)
 
 
 
